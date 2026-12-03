@@ -2,7 +2,7 @@
 # Renders the trace and montage films the home page plays on the Windows PC (scripts/render-strobe.sh), then encodes each into
 # packages/site/public/films/<style>/<board>-<aspect>.mp4 with its last frame as <board>-<aspect>-poster.webp. Glasgow plays at every aspect, the rest at 16:9.
 # Glasgow's 16:9 trace film is also the link preview, packages/site/public/og.mp4, and the Every frame section's film, packages/site/public/films/frames/ (keyframe every 8 frames for scroll seeking, its poster at frame 270, one strip cell an act).
-# Run from the repo root: zsh packages/site/scripts/site-films.sh [work folder]. About three minutes a film.
+# The films the screening opens then get their score (score-films.mts). Run from the repo root: zsh packages/site/scripts/site-films.sh [work folder]. About three minutes a film.
 set -eu
 work=${1:-review/site-films}
 boards=(glasgow:glasgow icebreaker:icebreaker StickHub:stickhub kit-dev-coldfire-xilinx_5213:devkit ecc83-pp:ecc83-pp video:video)
@@ -46,3 +46,4 @@ Image.open('$work/frames-poster.png').convert('RGB').save(sys.argv[1], 'WEBP', q
 " $frames/glasgow-poster.webp $frames/glasgow-strip.webp $cells
 rm -f $work/frames-poster.png $cells
 echo $frames/glasgow.mp4
+npx tsx packages/site/scripts/score-films.mts

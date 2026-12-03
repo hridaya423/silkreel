@@ -8,6 +8,7 @@
 <p align="center"><b>Your KiCad board, as a launch film.</b><br />A command-line tool and a browser studio that turn a <code>.kicad_pcb</code> into a 12-second film of that exact board, with sound.</p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/silk-reel"><img alt="npm" src="https://img.shields.io/npm/v/silk-reel?style=flat-square&labelColor=0b0b0b&color=ecede9" /></a>
   <img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-ecede9?style=flat-square&labelColor=0b0b0b" />
   <img alt="Input: .kicad_pcb" src="https://img.shields.io/badge/input-.kicad__pcb-ecede9?style=flat-square&labelColor=0b0b0b&logo=kicad&logoColor=white" />
   <img alt="Output: MP4, GIF, WebM, ProRes" src="https://img.shields.io/badge/output-MP4%20%C2%B7%20GIF%20%C2%B7%20WebM%20%C2%B7%20ProRes-ecede9?style=flat-square&labelColor=0b0b0b" />
@@ -83,16 +84,22 @@ An FPGA board, a USB hub, a valve preamp and a 312 mm PCI card. Each film came f
 
 ## Quick start
 
-Install Node.js 22 or later, and put `ffmpeg` and `ffprobe` on your PATH.
+You need Node.js 22 or later.
+
+```bash
+npx silk-reel path/to/your-board.kicad_pcb --title "Your Board" --version v1.0
+```
+
+The film lands beside your board as `<board>-trace-4x5.mp4`, with `<name>.poster.png`, its last frame, for a cover image. The first render downloads a headless Chrome. Later renders reuse it. silk reel uses your own `ffmpeg` if it finds one, else the one that comes with it.
+
+To work on silk reel itself, clone the repo and run it from source:
 
 ```bash
 git clone https://github.com/hridaya423/silkreel
 cd silkreel
 npm ci
-npm run reel -- path/to/your-board.kicad_pcb --title "Your Board" --version v1.0
+npm run reel -- path/to/your-board.kicad_pcb
 ```
-
-The film lands beside your board as `<board>-trace-4x5.mp4`, with `<name>.poster.png`, its last frame, for a cover image. The first render downloads a headless Chrome. Later renders reuse it.
 
 If your machine has no GPU, put `SILK_REEL_GL=swangle` in front of the command. silk reel reads KiCad 4 and later. It does not read Gerber, Eagle or Altium files.
 
@@ -115,7 +122,7 @@ If your machine has no GPU, put `SILK_REEL_GL=swangle` in front of the command. 
 | `--seed` | any number; each one gives a different variation | `42` |
 | `--credit` | a 1.5 s "made with silk reel" card after the film | off |
 
-Run `npm run reel -- --help` for every flag. The alpha formats have a transparent background, so you can put the film over your own footage. The same board and flags always render the same film.
+Run `npx silk-reel --help` for every flag. The alpha formats have a transparent background, so you can put the film over your own footage. The same board and flags always render the same film.
 
 ### Part models
 

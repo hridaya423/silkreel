@@ -1,9 +1,14 @@
 {
   "name": "silk-reel",
-  "description": "KiCad board in, release film out: renders a .kicad_pcb as a lit product film or a typographic loop.",
+  "description": "Your KiCad board, as a launch film: turns a .kicad_pcb into a 12-second film of its real copper and parts, with sound.",
   "keywords": [
     "kicad",
+    "kicad-pcb",
     "pcb",
+    "pcb-design",
+    "open-hardware",
+    "hardware",
+    "product-video",
     "electronics",
     "video",
     "motion-graphics",

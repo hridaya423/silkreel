@@ -1,5 +1,7 @@
 # silk reel
 
+<img src="https://raw.githubusercontent.com/hridaya423/silkreel/main/.github/media/hero.webp" alt="Glasgow's trace film: bare copper, mask, parts, power-on, and a held poster frame on its iCE40 FPGA" width="100%" />
+
 Your KiCad board, as a launch film. Give it a `.kicad_pcb`. Get a 12-second film of that exact board, built from its real copper, parts and silkscreen, with sound.
 
 ```bash
@@ -16,7 +18,7 @@ The first render downloads a headless Chrome (about 150 MB, 460 MB on disk) into
 silk-reel <board.kicad_pcb> [options]
 
   --style trace|glyph|plot|montage   trace: the lit board (default); glyph: parts set as type;
-                                     plot: the board drawn in pen on paper; montage: a fast-cut type film
+                                     plot: a blueprint, pale ink on navy; montage: the trailer cut
   --aspect 4:5|1:1|9:16|16:9         frame (default 4:5)
   --title "Name" --version v1.0      title card
   --format mp4|gif|webm-alpha|prores-alpha

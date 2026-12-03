@@ -152,7 +152,7 @@ const looks = [
             <label class="st__chip" title={f.use}><input type="radio" name="format" value={f.id} checked={i === 0} /><span>{f.name.split(' ')[0]}</span></label>
           ))}
         </div>
-        <div class="term"><p class="term__body st__cmd-body" data-cmd tabindex="0">npm run reel -- icebreaker.kicad_pcb</p></div>
+        <div class="term"><p class="term__body st__cmd-body" data-cmd tabindex="0">npx silk-reel icebreaker.kicad_pcb</p></div>
         <div class="st__btns">
           <div class="st__render" data-render-box hidden>
             <button type="button" class="btn" data-render><span data-roll data-render-label>Render</span></button>
@@ -160,7 +160,7 @@ const looks = [
         </div>
         <ol class="st__jobs" data-jobs aria-live="polite"></ol>
         <div class="st__setup" data-setup>
-          <p class="st__note">This tab plays a draft of the film and saves it as a silent MP4. GIF, ProRes, real part models and the film’s sound render on your machine. Set it up once:</p>
+          <p class="st__note">This tab plays a draft of the film and saves it as a silent MP4. GIF, ProRes, real part models and the film’s sound render on your machine with one command:</p>
           <div class="st__chips" role="radiogroup" aria-label="Setup">
             <label class="st__chip"><input type="radio" name="setup" value="cmd" checked /><span>Commands</span></label>
             <label class="st__chip"><input type="radio" name="setup" value="agent" /><span>Agent prompt</span></label>

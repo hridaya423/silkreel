@@ -6,7 +6,7 @@ import { canSaveMp4, download, saveMp4 } from '../world/save'
 import { takeBoard } from '../world/handoff'
 import { boardFromRepo } from '../world/repo'
 import { prefersReducedMotion } from '../engine/env'
-import { aspects, boards, formats, site } from '../data/site'
+import { aspects, boards, formats } from '../data/site'
 import { rollTo } from '../motion/site'
 import type { BoardStats, FromWorker, ToWorker } from './studio.worker'
 
@@ -150,9 +150,9 @@ export function setupStudio() {
   /* ---------- the copied command mirrors every control ---------- */
   const cmdEl = $('[data-cmd]', root)
   const command = () => {
-    const file = isOwn() ? own?.file ?? 'board.kicad_pcb' : `fixtures/boards/${state.board}.kicad_pcb`
+    const file = isOwn() ? own?.file ?? 'board.kicad_pcb' : `${state.board}.kicad_pcb`
     const quote = (s: string) => (/^[\w./#:-]+$/.test(s) ? s : `"${s.replace(/"/g, '\\"')}"`)
-    const parts = ['npm run reel --', quote(file), '--style', state.style, '--aspect', state.aspect]
+    const parts = ['npx silk-reel', quote(file), '--style', state.style, '--aspect', state.aspect]
     if (state.style === 'glyph') parts.push('--palette', state.palette)
     if (state.useAccent) parts.push('--accent', state.accent)
     if (state.hero) parts.push('--hero', quote(state.hero))
@@ -173,22 +173,19 @@ export function setupStudio() {
   const setupCmd = $('[data-setup-cmd]', root)
   const setupAgent = $('[data-setup-agent]', root)
   const paintSetup = () => {
-    const dir = site.repo.split('/').pop() ?? 'silkreel'
-    const cmd = [`git clone ${site.repo}`, `cd ${dir}`, 'npm ci', command()]
-    if (setupCmd) setupCmd.textContent = ['# needs Node.js 22 or later, ffmpeg and ffprobe', ...cmd.map((c) => `$ ${c}`)].join('\n')
+    if (setupCmd) setupCmd.textContent = ['# needs Node.js 22 or later; run it beside your board file', `$ ${command()}`].join('\n')
     const find = isOwn() ? [`My board file is ${own?.file ?? 'board.kicad_pcb'}. Find it on this machine, or ask me for its path, and use that path in the command.`] : []
     const prompt = [
       'Set up silk reel on this machine and render a film of my KiCad board.',
       '',
-      '1. Check that Node.js 22 or later, ffmpeg and ffprobe are installed. Install any that are missing.',
-      `2. Clone ${site.repo} and run npm ci in it.`,
+      '1. Check that Node.js 22 or later is installed. Install it if it is missing.',
+      `2. In the folder that holds the board file, run: ${command()}`,
       ...find.map((l) => `   ${l}`),
-      `3. From the repo root, run: ${command()}`,
-      '4. If the render fails with a GPU or WebGL error, run it again with SILK_REEL_GL=swangle in front of the command.',
-      '5. Tell me the path of the finished video.'
+      '3. If the render fails with a GPU or WebGL error, run it again with SILK_REEL_GL=swangle in front of the command.',
+      '4. Tell me the path of the finished video.'
     ].join('\n')
     if (setupAgent) setupAgent.textContent = prompt
-    for (const b of root.querySelectorAll<HTMLElement>('[data-copy-setup]')) b.dataset.copy = b.dataset.copySetup === 'agent' ? prompt : cmd.join('\n')
+    for (const b of root.querySelectorAll<HTMLElement>('[data-copy-setup]')) b.dataset.copy = b.dataset.copySetup === 'agent' ? prompt : command()
   }
 
   /* ---------- messages: a live region for the screen reader, a toast for the eye, a held error for what failed ---------- */
@@ -480,7 +477,7 @@ export function setupStudio() {
     if (titleIn) titleIn.placeholder = (isOwn() ? undefined : boards.find((b) => b.id === state.board)?.title?.name) ?? boardName()
     paintSample()
     // each flag wraps with its value, never between them; the board file wraps on its own
-    cmdEl?.replaceChildren(...command().split(/ (?=--\w)|(?<=^npm run reel --) /).flatMap((part, i) => {
+    cmdEl?.replaceChildren(...command().split(/ (?=--\w)|(?<=^npx silk-reel) /).flatMap((part, i) => {
       const span = document.createElement('span')
       span.className = 'st__flag'
       span.textContent = part

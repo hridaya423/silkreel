@@ -114,12 +114,11 @@ const env = [
       <article class="docs__main">
         <section id="install" class="doc">
           <h2 class="l"><Lettering text="Install" weight={0.09} /></h2>
-          <p class="body">silk reel runs from its repository. You need Node.js 22 or later, git, and <code class="mono">ffmpeg</code> and <code class="mono">ffprobe</code> on your PATH. The first render downloads a headless Chrome of about 90 MB, once. silk reel reads <code class="mono">.kicad_pcb</code> files from KiCad 4 or later; it does not read Gerber, Eagle or Altium files.</p>
+          <p class="body">silk reel runs with <code class="mono">npx</code>, so there is nothing to install but Node.js 22 or later. It uses your own <code class="mono">ffmpeg</code> if it finds one, else the one that comes with it. The first render downloads a headless Chrome of about 90 MB, once. silk reel reads <code class="mono">.kicad_pcb</code> files from KiCad 4 or later; it does not read Gerber, Eagle or Altium files.</p>
           <div class="term">
-            <div class="term__bar"><p class="silk">Terminal</p><button type="button" class="term__copy silk" data-copy={site.setup}><span data-copy-label data-roll>Copy</span></button></div>
-            <pre class="term__body"><code><span class="term__p">$</span>git clone {site.repo}
-<span class="term__p">$</span>cd silkreel
-<span class="term__p">$</span>npm ci</code></pre>
+            <div class="term__bar"><p class="silk">Terminal</p><button type="button" class="term__copy silk" data-copy="npx silk-reel --help"><span data-copy-label data-roll>Copy</span></button></div>
+            <pre class="term__body"><code><span class="term__c"># lists every flag</span>
+<span class="term__p">$</span>npx silk-reel --help</code></pre>
           </div>
         </section>
 
@@ -127,7 +126,7 @@ const env = [
           <h2 class="l"><Lettering text="Render a film" weight={0.09} /></h2>
           <p class="body">Give it one board file. Every flag is optional.</p>
           <div class="term">
-            <div class="term__bar"><p class="silk">~/silkreel</p><button type="button" class="term__copy silk" data-copy={site.command}>Copy</button></div>
+            <div class="term__bar"><p class="silk">Terminal</p><button type="button" class="term__copy silk" data-copy={site.command}>Copy</button></div>
             <pre class="term__body"><code><span class="term__p">$</span>{site.command}</code></pre>
           </div>
           <p class="body">Trace, plot and montage films run 12 seconds. A glyph film runs 16 seconds and ends on the board’s name. Every film carries its own score. Trace, plot and montage renders also write the film’s last frame beside it as a <code class="mono">.poster.png</code>, for a cover image. <code class="mono">--draft</code> renders a quick preview at lower quality.</p>
@@ -188,10 +187,13 @@ const env = [
 
         <section id="self-hosting" class="doc">
           <h2 class="l"><Lettering text="Self-hosting" weight={0.09} /></h2>
-          <p class="body">The render API queues renders over HTTP and runs one at a time. The <a class="prose-link" href="/studio/">studio</a> sends its full-quality renders here, and your own tools can too.</p>
+          <p class="body">The render API queues renders over HTTP and runs one at a time. The <a class="prose-link" href="/studio/">studio</a> sends its full-quality renders here, and your own tools can too. It runs from the repository, not from the npm package.</p>
           <div class="term">
-            <div class="term__bar"><p class="silk">~/silkreel</p><button type="button" class="term__copy silk" data-copy="npm run start --workspace=@silk-reel/render-api">Copy</button></div>
-            <pre class="term__body"><code><span class="term__c"># serves on port 3102</span>
+            <div class="term__bar"><p class="silk">Terminal</p><button type="button" class="term__copy silk" data-copy={`${site.source} && npm run start --workspace=@silk-reel/render-api`}>Copy</button></div>
+            <pre class="term__body"><code><span class="term__p">$</span>git clone {site.repo}
+<span class="term__p">$</span>cd silkreel
+<span class="term__p">$</span>npm ci
+<span class="term__c"># serves on port 3102</span>
 <span class="term__p">$</span>npm run start --workspace=@silk-reel/render-api</code></pre>
           </div>
           <table class="ref ref--routes" aria-label="Routes">

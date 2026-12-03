@@ -9,8 +9,9 @@ export const site = {
   description: "Give silk reel a KiCad board file and it renders a release film from the board's real copper, parts and silkscreen. MP4, GIF, WebM or ProRes.",
   author: { '@type': 'Person', '@id': 'https://www.hridya.tech/#person', name: 'Hridya Agrawal', url: 'https://www.hridya.tech' },
   caseStudy: 'https://www.hridya.tech/projects/silkreel',
-  command: 'npm run reel -- board.kicad_pcb',
-  setup: `git clone ${repo} && cd silkreel && npm ci`
+  command: 'npx silk-reel board.kicad_pcb',
+  /** the render API runs from the repository, not from the npm package */
+  source: `git clone ${repo} && cd silkreel && npm ci`
 }
 
 export interface BoardInfo {

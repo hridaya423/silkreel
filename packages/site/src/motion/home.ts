@@ -75,7 +75,7 @@ export function setupHome() {
     const pal = $('[data-tok="palette"]')
     if (pal) pal.hidden = state.style !== 'glyph'
     const copy = $('[data-cmd-copy]')
-    const line = ['npm run reel --', ...tokens()].join(' ')
+    const line = ['npx silk-reel', ...tokens()].join(' ')
     if (copy) copy.dataset.copy = line
     for (const [k, v] of [['board', state.board], ['style', state.style], ['aspect', state.aspect], ['palette', state.ink]] as const) {
       $$(`[data-pick="${k}"] [data-v]`).forEach((o) => { o.setAttribute('aria-checked', String(o.dataset.v === v)) })

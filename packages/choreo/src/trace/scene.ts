@@ -685,7 +685,7 @@ export function buildTraceScene(board: BoardModel, resolved: ResolvedConfig, see
   if (hero === undefined) warnings.push({ code: 'trace-no-hero', message: 'no hero footprint; growth ordered from board center' })
 
   // --- parts: set down outward from the hero, each landing once, square, where it stays
-  const loopsPx = boardLoops(board).map((loop) => flat(loop, map))
+  const loopsPx = boardLoops(board, box).map((loop) => flat(loop, map))
   const xs = loopsPx.flatMap((l) => l.filter((_, i) => i % 2 === 0))
   const ys = loopsPx.flatMap((l) => l.filter((_, i) => i % 2 === 1))
   const bx0 = Math.min(...xs)
@@ -1077,7 +1077,7 @@ function powerEntry(board: BoardModel, isPower: (net: number | undefined) => boo
  * Edge.Cuts arrives as loose lines and arcs; chain them end to end into
  * closed loops so the board's area can be filled (evenodd keeps cutouts).
  */
-function boardLoops(board: BoardModel): Vec2[][] {
+function boardLoops(board: BoardModel, box: BBox): Vec2[][] {
   const loops: Vec2[][] = []
   const open: Vec2[][] = []
   for (const path of board.outline) {
@@ -1108,7 +1108,9 @@ function boardLoops(board: BoardModel): Vec2[][] {
     }
     if (chain.length >= 3 && near(chain[0] as Vec2, chain[chain.length - 1] as Vec2)) loops.push(chain)
   }
-  const { min, max } = board.bbox
+  // the content box, not board.bbox: free text far off the edge made a real
+  // outline look small, and a plate several times the board went under it
+  const { min, max } = box
   const rect = [min, { x: max.x, y: min.y }, max, { x: min.x, y: max.y }]
   const span = (pts: Vec2[]): number => {
     const xs = pts.map((p) => p.x)

@@ -497,13 +497,10 @@ export function classifyKicad(root: SExprNode[], fileName: string): BoardModel {
   }
 
   function collectFpSilkArc(fp: Footprint, fpOrigin: Vec2, fpRot: number, node: SExprNode[]): void {
-    const startNode = firstListNamed(node, 'start')
-    const midNode = firstListNamed(node, 'mid')
-    const endNode = firstListNamed(node, 'end')
-    if (!startNode || !midNode || !endNode) return
+    const approx = arcPoints(node, fileName)
+    if (!approx) return
     const layerNode = firstListNamed(node, 'layer')
     const layerId = layerNode ? (atomsAfterHead(layerNode)[0] ?? 'F.SilkS') : 'F.SilkS'
-    const approx = approximateArc(parseXY(startNode, fileName), parseXY(midNode, fileName), parseXY(endNode, fileName))
     const shifted = approx.map((p) => rotatePoint({ x: fpOrigin.x + p.x, y: fpOrigin.y + p.y }, fpOrigin, fpRot))
     if (layerId === 'Edge.Cuts') outline.push({ id: `o:${nextId(ids)}`, points: shifted, closed: false, layerId })
     if (!/\.SilkS$/.test(layerId)) return
@@ -749,13 +746,10 @@ export function classifyKicad(root: SExprNode[], fileName: string): BoardModel {
   }
 
   for (const ga of listsNamed(root, 'gr_arc')) {
-    const startNode = firstListNamed(ga, 'start')
-    const midNode = firstListNamed(ga, 'mid')
-    const endNode = firstListNamed(ga, 'end')
-    if (!startNode || !midNode || !endNode) continue
+    const approx = arcPoints(ga, fileName)
+    if (!approx) continue
     const layerNode = firstListNamed(ga, 'layer')
     const layerId = layerNode ? (atomsAfterHead(layerNode)[0] ?? 'Edge.Cuts') : 'Edge.Cuts'
-    const approx = approximateArc(parseXY(startNode, fileName), parseXY(midNode, fileName), parseXY(endNode, fileName))
     const strokeNode = firstListNamed(ga, 'stroke')
     const wNode = (strokeNode ? firstListNamed(strokeNode, 'width') : undefined) ?? firstListNamed(ga, 'width')
     const width = wNode ? toNumber(atomsAfterHead(wNode)[0] ?? '0.12', fileName, 'gr_arc width') : 0.12
@@ -951,6 +945,30 @@ function normalizeAngle(a: number): number {
 
 // arcs and circles become polylines with segments no longer than this, in mm
 const MAX_SEGMENT = 0.4
+
+/**
+ * an arc's points from either form: start, mid and end (KiCad 6 on), or
+ * KiCad 5's centre in `start`, first point in `end` and a sweep in `angle`
+ */
+function arcPoints(node: SExprNode[], fileName: string): Vec2[] | undefined {
+  const startNode = firstListNamed(node, 'start')
+  const midNode = firstListNamed(node, 'mid')
+  const endNode = firstListNamed(node, 'end')
+  if (!startNode || !endNode) return undefined
+  if (midNode) return approximateArc(parseXY(startNode, fileName), parseXY(midNode, fileName), parseXY(endNode, fileName))
+  const angleNode = firstListNamed(node, 'angle')
+  if (!angleNode) return undefined
+  const c = parseXY(startNode, fileName)
+  const a = parseXY(endNode, fileName)
+  const sweep = toNumber(atomsAfterHead(angleNode)[0] ?? '0', fileName, 'arc angle') * Math.PI / 180
+  if (sweep === 0) return undefined
+  const turn = (t: number): Vec2 => {
+    const cs = Math.cos(t)
+    const sn = Math.sin(t)
+    return { x: c.x + (a.x - c.x) * cs - (a.y - c.y) * sn, y: c.y + (a.x - c.x) * sn + (a.y - c.y) * cs }
+  }
+  return approximateArc(a, turn(sweep / 2), turn(sweep))
+}
 
 function approximateArc(a: Vec2, m: Vec2, b: Vec2): Vec2[] {
   const geo = circleFrom3(a, m, b)

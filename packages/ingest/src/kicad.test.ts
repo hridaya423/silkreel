@@ -417,6 +417,27 @@ describe('Edge.Cuts beyond lines and arcs', () => {
   })
 })
 
+describe('KiCad 5 arcs', () => {
+  const model = parseKicadPcb(`(kicad_pcb (version 20171130) (layers (0 F.Cu signal) (44 Edge.Cuts user))
+    (gr_arc (start 10 10) (end 10 12) (angle 90) (layer Edge.Cuts) (width 0.1))
+    (module R (layer F.Cu) (at 5 5) (fp_arc (start 0 0) (end 1 0) (angle -180) (layer F.SilkS) (width 0.12))))`, 'old.kicad_pcb')
+
+  it('reads a centre, a first point and a sweep, turning clockwise on screen for a positive angle', () => {
+    const arc = model.outline[0]?.points ?? []
+    expect(arc[0]).toEqual({ x: 10, y: 12 })
+    expect(arc.at(-1)?.x).toBeCloseTo(8, 6)
+    expect(arc.at(-1)?.y).toBeCloseTo(10, 6)
+    for (const p of arc) expect(Math.hypot(p.x - 10, p.y - 10)).toBeCloseTo(2, 6)
+  })
+
+  it('reads footprint arcs the same way', () => {
+    const silk = Object.values(model.silkscreen).flatMap((l) => l.lines)
+    const arc = silk[0]?.points ?? []
+    expect(arc[0]).toEqual({ x: 6, y: 5 })
+    expect(arc.at(-1)?.x).toBeCloseTo(4, 6)
+  })
+})
+
 describe('footprint 3D models', () => {
   const model = parseKicadPcb(`(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal))
     (footprint "A" (layer "F.Cu") (at 1 2) (property "Reference" "U1")

@@ -129,6 +129,20 @@ describe('hero caption', () => {
   })
 })
 
+describe('the board plate', () => {
+  it('is the outline alone when free text sits far off the board', () => {
+    const board = parseKicadPcb(`(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal) (44 "Edge.Cuts" user) (37 "F.SilkS" user))
+      (gr_rect (start 0 0) (end 40 30) (stroke (width 0.1)) (layer "Edge.Cuts"))
+      (gr_text "NOTES" (at 160 -60) (layer "F.SilkS") (effects (font (size 2 2))))
+      (footprint "R" (layer "F.Cu") (at 20 15) (property "Reference" "R1")
+        (pad "1" smd rect (at -1 0) (size 1 1) (layers "F.Cu"))
+        (pad "2" smd rect (at 1 0) (size 1 1) (layers "F.Cu"))))`, 'far.kicad_pcb')
+    expect(board.bbox.max.x).toBeGreaterThan(100)
+    const { scene } = buildTraceScene(board, resolved('16:9'), 1)
+    expect(scene.board).toHaveLength(1)
+  })
+})
+
 describe('rotated footprints', () => {
   const turned = (rot: number, aspect: Aspect, outline: string) => {
     const board = parseKicadPcb(`(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal) (31 "B.Cu" signal))

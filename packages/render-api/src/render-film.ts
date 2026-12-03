@@ -134,7 +134,7 @@ async function renderBundled(options: RenderFilmOptions, format: OutputFormat, b
   }
   if (format === 'mp4') await normalizeMp4(options.outputLocation)
   const timeline = options.inputProps.timeline
-  if (format !== 'gif' && options.audio !== false) await muxScore(options.outputLocation, format, timeline, options.music)
+  if (format !== 'gif' && options.audio !== false) await muxScore(options.outputLocation, format, timeline, options.music, composition.durationInFrames / composition.fps)
   if (options.poster !== true || timeline.style === 'glyph') return { bundleLocation, outputLocation: options.outputLocation }
   const posterLocation = options.outputLocation.replace(/\.[^./\\]*$/, '') + '.poster.png'
   await renderStill({ composition, serveUrl: bundleLocation, inputProps, frame: timeline.totalFrames - 1, output: posterLocation, imageFormat: 'png', chromiumOptions })
@@ -147,8 +147,8 @@ const AUDIO_CODEC: Record<Exclude<OutputFormat, 'gif'>, string[]> = {
   'prores-alpha': ['-c:a', 'pcm_s16le']
 }
 
-/** lay the film's score under the picture, replacing any silent track; silence runs on under an end card */
-async function muxScore(outputLocation: string, format: Exclude<OutputFormat, 'gif'>, timeline: Timeline, music: string | undefined): Promise<void> {
+/** lay the film's score under the picture, replacing any silent track; silence runs on under an end card. `-t`, not `-shortest`: Remotion's ffmpeg 7.1 hangs on apad with -shortest */
+async function muxScore(outputLocation: string, format: Exclude<OutputFormat, 'gif'>, timeline: Timeline, music: string | undefined, seconds: number): Promise<void> {
   const wav = `${outputLocation}.score.wav`
   const ext = outputLocation.slice(outputLocation.lastIndexOf('.'))
   const muxed = `${outputLocation}.muxed${ext}`
@@ -158,7 +158,7 @@ async function muxScore(outputLocation: string, format: Exclude<OutputFormat, 'g
     await execFileAsync('ffmpeg', [
       '-hide_banner', '-loglevel', 'error', '-y',
       '-i', outputLocation, '-i', wav,
-      '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-af', 'apad', ...AUDIO_CODEC[format], '-shortest',
+      '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-af', 'apad', ...AUDIO_CODEC[format], '-t', String(seconds),
       ...(format === 'mp4' ? ['-movflags', '+faststart'] : []),
       muxed
     ])

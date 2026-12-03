@@ -48,12 +48,22 @@ export const sound = (name: string): Float32Array => {
   return s
 }
 
+/** Remotion's bundled ffmpeg (the npx package's fallback) has no f32le muxer, so read 24-bit WAV from it instead */
+function decodeF32(file: string, args: string[]): Float32Array {
+  const raw = spawnSync('ffmpeg', [...args, '-f', 'f32le', 'pipe:1'], { maxBuffer: 1 << 30 })
+  if (raw.status === 0) return new Float32Array(raw.stdout.buffer, raw.stdout.byteOffset, raw.stdout.byteLength / 4)
+  const wav = spawnSync('ffmpeg', [...args, '-c:a', 'pcm_s24le', '-f', 'wav', 'pipe:1'], { maxBuffer: 1 << 30 })
+  if (wav.status !== 0) throw new Error(`cannot read ${file}: ${raw.stderr.toString().trim() || 'ffmpeg failed'}`)
+  const data = wav.stdout.indexOf('data', 12) + 8
+  const out = new Float32Array(Math.floor((wav.stdout.length - data) / 3))
+  for (let i = 0; i < out.length; i++) out[i] = wav.stdout.readIntLE(data + 3 * i, 3) / 8388608
+  return out
+}
+
 /** any file ffmpeg reads as stereo at SR: `seconds` of it from `from`, played `tempo` times as fast at the same pitch */
 export function decode(file: string, { from = 0, seconds, tempo = 1 }: { from?: number; seconds?: number; tempo?: number } = {}): { l: Float32Array; r: Float32Array } {
-  const args = ['-v', 'error', '-ss', String(from), ...(seconds === undefined ? [] : ['-t', String(seconds)]), '-i', file, ...(tempo === 1 ? [] : ['-af', `atempo=${tempo}`]), '-ac', '2', '-ar', String(SR), '-f', 'f32le', 'pipe:1']
-  const out = spawnSync('ffmpeg', args, { maxBuffer: 1 << 30 })
-  if (out.status !== 0) throw new Error(`cannot read ${file}: ${out.stderr.toString().trim() || 'ffmpeg failed'}`)
-  const all = new Float32Array(out.stdout.buffer, out.stdout.byteOffset, out.stdout.byteLength / 4)
+  const args = ['-v', 'error', '-ss', String(from), ...(seconds === undefined ? [] : ['-t', String(seconds)]), '-i', file, ...(tempo === 1 ? [] : ['-af', `atempo=${tempo}`]), '-ac', '2', '-ar', String(SR)]
+  const all = decodeF32(file, args)
   const n = all.length >> 1
   const l = new Float32Array(n)
   const r = new Float32Array(n)

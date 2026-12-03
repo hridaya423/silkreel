@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -5,9 +6,9 @@ import { RenderInternals } from '@remotion/renderer'
 
 const quote = (value: string): string => `'${value.replace(/'/g, `'\\''`)}'`
 
-/** Runs `run` with the ffmpeg that ships inside Remotion's compositor first on PATH, so a machine without ffmpeg can still mux the score. */
+/** Runs `run` with the machine's own ffmpeg when it has one, else with the ffmpeg inside Remotion's compositor first on PATH, so the score still muxes. */
 export async function withBundledFfmpeg<T>(run: () => Promise<T>, binary?: string): Promise<T> {
-  const ffmpeg = binary ?? bundledFfmpeg()
+  const ffmpeg = binary ?? (hasSystemFfmpeg() ? undefined : bundledFfmpeg())
   if (ffmpeg === undefined) return await run()
   const previous = process.env.PATH
   const scratch = process.platform === 'win32' ? undefined : await mkdtemp(path.join(os.tmpdir(), 'silk-reel-ffmpeg-'))
@@ -33,4 +34,8 @@ function bundledFfmpeg(): string | undefined {
   } catch {
     return undefined
   }
+}
+
+function hasSystemFfmpeg(): boolean {
+  return spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0
 }

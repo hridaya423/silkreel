@@ -18,7 +18,7 @@ const looks = [
   { id: 'montage', name: 'Montage', text: 'The board as a trailer' }
 ] as const
 ---
-<Base title="Studio" description="Drop a KiCad board and watch its release film play in your browser. Change the look, then record it or copy the command." image="/og.png">
+<Base title="Studio" description="Drop a KiCad board and watch its release film play in your browser. Change the look, then save it as MP4 or copy the command." image="/og.png">
   <div class="st" data-studio data-mode="empty">
     <h1 class="sr-only">Studio</h1>
     <p class="sr-only" role="status" data-status></p>
@@ -27,7 +27,7 @@ const looks = [
       <span class="st__filename" data-filename>glasgow.kicad_pcb</span>
       <div class="st__bar-actions">
         <button type="button" class="btn st__change" popovertarget="st-source">Change board</button>
-        <button type="button" class="btn btn--solid st__rec" data-record disabled><span data-record-label>Record WebM</span></button>
+        <button type="button" class="btn btn--solid st__rec" data-record disabled><span data-record-label>Save MP4</span></button>
       </div>
     </header>
     <p class="st__err" role="alert" data-err hidden></p>
@@ -38,6 +38,13 @@ const looks = [
         <span class="st__drop-s">Choose a .kicad_pcb file</span>
       </button>
       <p class="st__priv">Nothing leaves this tab. You can also drop your board anywhere.</p>
+      <form class="st__repo" data-repo>
+        <label class="st__or" for="st-repo">Or a GitHub link</label>
+        <span class="st__repo-row">
+          <input id="st-repo" name="repo" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github.com/you/board" />
+          <button type="submit" class="btn"><span data-roll>Open</span></button>
+        </span>
+      </form>
       <div class="st__sample">
         <label class="st__or" for="st-sample">Or try a sample</label>
         <span class="st__select">
@@ -153,7 +160,7 @@ const looks = [
         </div>
         <ol class="st__jobs" data-jobs aria-live="polite"></ol>
         <div class="st__setup" data-setup>
-          <p class="st__note">This tab plays a draft of the film and records WebM. MP4, GIF, ProRes and every film at full quality with its sound render on your machine. Set it up once:</p>
+          <p class="st__note">This tab plays a draft of the film and saves it as a silent MP4. GIF, ProRes, real part models and the film’s sound render on your machine. Set it up once:</p>
           <div class="st__chips" role="radiogroup" aria-label="Setup">
             <label class="st__chip"><input type="radio" name="setup" value="cmd" checked /><span>Commands</span></label>
             <label class="st__chip"><input type="radio" name="setup" value="agent" /><span>Agent prompt</span></label>

@@ -2,6 +2,9 @@ import { gsap } from 'gsap'
 import { ASPECT_SIZE, DEMO_CAST_HINTS } from '@silk-reel/choreo'
 import type { Aspect, FilmConfig, GlyphEnding, MaskColor, PaletteId, StyleId, Timeline } from '@silk-reel/choreo'
 import { createPreview, filmFrames } from '@silk-reel/render/preview'
+import { canSaveMp4, download, saveMp4 } from '../world/save'
+import { takeBoard } from '../world/handoff'
+import { boardFromRepo } from '../world/repo'
 import { prefersReducedMotion } from '../engine/env'
 import { aspects, boards, formats, site } from '../data/site'
 import { rollTo } from '../motion/site'
@@ -45,23 +48,25 @@ export function setupStudio() {
   const busySay = $('[data-busy-say]', root)
 
   const preview = createPreview(canvas)
+  // trace draws on a transparent ground; the studio lays it on opal with a soft shadow, and the saved film keeps that ground
+  const shown = (timeline: Timeline): Timeline => (timeline.style === 'trace' ? { ...timeline, transparent: true } : timeline)
+  const ground = (c: HTMLCanvasElement) => {
+    const ctx = c.getContext('2d')
+    if (!ctx) return
+    ctx.save()
+    ctx.globalCompositeOperation = 'destination-over'
+    ctx.shadowColor = 'rgb(11 11 11 / 0.16)'
+    ctx.shadowBlur = 28
+    ctx.shadowOffsetY = 12
+    ctx.drawImage(c, 0, 0)
+    ctx.shadowColor = 'transparent'
+    ctx.fillStyle = '#e6e7e2'
+    ctx.fillRect(0, 0, c.width, c.height)
+    ctx.restore()
+  }
   const drawPreview = (timeline: Timeline, f: number) => {
-    preview.draw(timeline.style === 'trace' ? { ...timeline, transparent: true } : timeline, f)
-    if (timeline.style === 'trace') {
-      const ctx = canvas.getContext('2d')
-      if (ctx) {
-        ctx.save()
-        ctx.globalCompositeOperation = 'destination-over'
-        ctx.shadowColor = 'rgb(11 11 11 / 0.16)'
-        ctx.shadowBlur = 28
-        ctx.shadowOffsetY = 12
-        ctx.drawImage(canvas, 0, 0)
-        ctx.shadowColor = 'transparent'
-        ctx.fillStyle = '#e6e7e2'
-        ctx.fillRect(0, 0, canvas.width, canvas.height)
-        ctx.restore()
-      }
-    }
+    preview.draw(shown(timeline), f)
+    if (timeline.style === 'trace') ground(canvas)
   }
   const worker = new Worker(new URL('./studio.worker.ts', import.meta.url), { type: 'module' })
   const send = (m: ToWorker) => { worker.postMessage(m) }
@@ -414,6 +419,20 @@ export function setupStudio() {
   }
   for (const b of root.querySelectorAll('[data-pick]')) b.addEventListener('click', () => { source?.hidePopover(); fileInput?.click() })
   fileInput?.addEventListener('change', () => { takeFile(fileInput.files?.[0]); fileInput.value = '' })
+  const repoForm = root.querySelector<HTMLFormElement>('[data-repo]')
+  const repoIn = repoForm?.querySelector('input')
+  const repoLabel = repoForm?.querySelector<HTMLElement>('[data-roll]')
+  const takeRepo = (text: string) => {
+    if (!text.trim() || repoForm?.hasAttribute('data-busy')) return
+    repoForm?.toggleAttribute('data-busy', true)
+    if (repoLabel) rollTo(repoLabel, 'Reading')
+    say('Reading the board from GitHub.')
+    boardFromRepo(text).then((b) => { source?.hidePopover(); takeFile(b.file) }, (err: unknown) => { fail(why(err)) }).finally(() => {
+      repoForm?.toggleAttribute('data-busy', false)
+      if (repoLabel) rollTo(repoLabel, 'Open')
+    })
+  }
+  repoForm?.addEventListener('submit', (e) => { e.preventDefault(); takeRepo(repoIn?.value ?? '') })
   addEventListener('dragover', (e) => { e.preventDefault(); root.classList.add('is-over') })
   addEventListener('dragleave', (e) => { if (e.relatedTarget === null) root.classList.remove('is-over') })
   addEventListener('drop', (e) => { e.preventDefault(); root.classList.remove('is-over'); takeFile(e.dataTransfer?.files[0]) })
@@ -510,12 +529,6 @@ export function setupStudio() {
   })
 
   /* ---------- output: a take recorded here, a still, the command, a render on this machine ---------- */
-  const download = (blob: Blob, name: string) => {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob); a.download = name
-    a.click()
-    setTimeout(() => { URL.revokeObjectURL(a.href) }, 4000)
-  }
   const fileBase = () => `${boardName().replace(/[^\w.-]+/g, '-')}-${state.style}-${state.aspect.replace(':', 'x')}`
 
   stillBtn?.addEventListener('click', () => {
@@ -536,14 +549,36 @@ export function setupStudio() {
 
   const recLabel = $('[data-record-label]', root)
   let recording: MediaRecorder | null = null
+  let saving = false
+  const saveFilm = (t: Timeline) => {
+    if (!recBtn) return
+    saving = true
+    const was = playing
+    const name = `${fileBase()}.mp4`
+    setPlaying(false)
+    say('Saving the film.')
+    saveMp4(shown(t), (p) => {
+      recBtn.style.setProperty('--p', p.toFixed(3))
+      if (recLabel) recLabel.textContent = `Saving · ${String(Math.round(p * 100))}%`
+    }, t.style === 'trace' ? ground : undefined).then((blob) => { download(blob, name); toast(`Saved ${name}.`) }, (err: unknown) => { toast(`Could not save the film. ${why(err)}`) }).finally(() => {
+      saving = false
+      recBtn.style.removeProperty('--p')
+      if (recLabel) recLabel.textContent = 'Save MP4'
+      setPlaying(was)
+    })
+  }
   recBtn?.addEventListener('click', () => {
-    if (!tl) return
+    if (!tl || saving) return
     if (recording) { recording.stop(); return }
+    const t = tl
+    void canSaveMp4(t).then((ok) => { if (ok) saveFilm(t); else recordWebm(t) })
+  })
+  const recordWebm = (t: Timeline) => {
+    if (!recBtn) return
     if (typeof MediaRecorder === 'undefined' || !('captureStream' in canvas)) { toast('This browser cannot record the monitor. Copy the command and render in a terminal.'); return }
-    const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t))
+    const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m))
     const rec = new MediaRecorder(canvas.captureStream(30), { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 12_000_000 })
     const chunks: Blob[] = []
-    const t = tl
     const name = `${fileBase()}.webm`
     const was = playing
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data) }
@@ -551,12 +586,12 @@ export function setupStudio() {
       recording = null
       gsap.ticker.remove(watch)
       recBtn.style.removeProperty('--p')
-      if (recLabel) recLabel.textContent = 'Record WebM'
+      if (recLabel) recLabel.textContent = 'Save MP4'
       setPlaying(was)
       const blob = new Blob(chunks, { type: 'video/webm' })
       if (!blob.size) { toast('Nothing was recorded. Try again.'); return }
       download(blob, name)
-      toast(`Saved ${name}, one loop.`)
+      toast(`Saved ${name}. This browser cannot encode MP4.`)
     }
     let last = 0
     const watch = () => {
@@ -571,7 +606,7 @@ export function setupStudio() {
     recording = rec
     say('Recording one loop.')
     gsap.ticker.add(watch)
-  })
+  }
 
   /* the render API runs on the visitor's own machine; Render appears only while it answers /health */
   const apiBase = (() => { try { return localStorage.getItem(API_KEY) } catch { return null } })()
@@ -659,4 +694,7 @@ export function setupStudio() {
   paintControls()
   paintParts()
   recompile(true)
+  const linked = q.get('board')
+  if (linked && !sample && linked.includes('/')) takeRepo(linked)
+  else void takeBoard().then(takeFile)
 }

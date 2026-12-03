@@ -28,6 +28,11 @@
 .st__drop-s, .st__priv { color: var(--c-muted); font-size: 13px; }
 .st__priv { margin: 12px 0 24px; }
 .st__sample { display: grid; gap: 10px; }
+.st__repo { display: grid; gap: 10px; margin: 0 0 24px; }
+.st__repo-row { display: flex; gap: 8px; }
+.st__repo input { flex: 1; min-width: 0; height: 46px; padding: 0 12px; border: 1px solid var(--c-line-2); border-radius: 6px; background: transparent; font: inherit; font-size: 16px; color: inherit; }
+.st__repo input:focus-visible { outline: 2px solid var(--stock); outline-offset: 2px; }
+.st__repo[data-busy] .btn { pointer-events: none; color: var(--c-muted); }
 .st__or { font-size: 14px; font-weight: 500; }
 .st__select select { width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--c-line-2); border-radius: 6px; background: transparent; }
 .st__err { position: absolute; z-index: 5; left: var(--gutter); right: calc(var(--col) + var(--gutter) + 32px); top: calc(var(--hd) + 98px); padding: 16px; background: var(--opal); box-shadow: inset 0 0 0 1px var(--c-red); border-radius: 6px; color: var(--c-red); font-size: 14px; }

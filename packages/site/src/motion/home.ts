@@ -1,5 +1,5 @@
 import { PALETTES } from '@silk-reel/choreo'
-import type { Aspect, PaletteId, Timeline } from '@silk-reel/choreo'
+import type { Aspect, PaletteId, Timeline, TraceTimeline } from '@silk-reel/choreo'
 import { createPreview } from '@silk-reel/render/preview'
 import { drawStill } from '../world/world'
 import { filmOf, filmOwnBoard } from '../world/films'
@@ -8,6 +8,11 @@ import { prefersReducedMotion } from '../engine/env'
 import { setupStage } from '../cut/stage'
 import { setupFrames, setupLooks, setupLanding } from './sections'
 import { rollTo } from './site'
+import { plot } from './plot'
+import { lettering } from '../blueprint/lettering'
+import { setupScreen } from './screen'
+import { boardFromRepo, repoParam } from '../world/repo'
+import { keepBoard } from '../world/handoff'
 
 const $ = (s: string, r: ParentNode = document) => r.querySelector<HTMLElement>(s)
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document): T[] => [...r.querySelectorAll<T>(s)]
@@ -26,7 +31,6 @@ export function setupHome() {
   setupLanding(reduced)
 
   const input = document.querySelector<HTMLInputElement>('[data-file]')
-  $('[data-try]')?.addEventListener('click', () => input?.click())
 
   /* ---------- one command: each word picks a value, the monitor plays the film the line would render ---------- */
   type Style = 'glyph' | 'trace' | 'plot' | 'montage'
@@ -45,6 +49,7 @@ export function setupHome() {
   const monitorNote = $('[data-monitor-note]')
   const fitStage = () => {
     if (monitorStage) monitorStage.dataset.style = state.style
+    monitorStage?.toggleAttribute('data-tall', shown() === '9:16' || shown() === '4:5')
     monitorStage?.style.setProperty('--ar', shown().replace(':', ' / '))
     monitorStage?.style.setProperty('--film-bg', filmed() ? '#0b0b0b' : PALETTES[state.style === 'plot' ? 'cyanotype' : state.ink].bg)
     if (monitorNote) {
@@ -267,12 +272,39 @@ export function setupHome() {
     toastT = window.setTimeout(() => { delete toastEl.dataset.on }, 4200)
   }
   /* ---------- your own board: open it or drop it anywhere ---------- */
-  const takeFile = (file: File | undefined) => {
-    if (!file) return
-    if (!/\.kicad_pcb$/i.test(file.name)) { toast('Use a .kicad_pcb file.'); return }
-    if (file.size > 40e6) { toast('That file is over 40 MB. Use the command.'); return }
+  let ownFilm: { tl: TraceTimeline; name: string } | undefined
+  let ownFile: File | undefined
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="/studio"]')
+    if (!a || !ownFile || e.metaKey || e.ctrlKey || e.shiftKey) return
+    e.preventDefault()
+    void keepBoard(ownFile).catch(() => undefined).then(() => { location.href = a.href })
+  })
+  const screening = setupScreen()
+  const heroTry = film?.querySelector<HTMLElement>('[data-try]')
+  const lede = $('[data-lede]')
+  $$('[data-try]').forEach((b) => { b.addEventListener('click', () => { if (ownFilm && b === heroTry) screening?.open(ownFilm); else input?.click() }) })
+  const retitle = (name: string) => {
+    const title = film?.querySelector<HTMLElement>('.shot__title--hero')
+    const lt = title?.querySelector<HTMLElement>('.lt')
+    const sr = title?.querySelector<HTMLElement>('.sr-only')
+    if (!lt || !sr) return
+    const lines = [name, 'as a launch film.']
+    sr.textContent = lines.join(' ')
+    lt.innerHTML = lettering(lines.map((l) => l.toUpperCase()), { weight: 0.08 })
+    lt.removeAttribute('data-plotting')
+    if (reduced) return
+    lt.removeAttribute('data-plotted')
+    plot(lt)
+  }
+  const takeFile = (file: File | undefined, from = ''): Promise<void> => {
+    if (!file) return Promise.resolve()
+    if (!/\.kicad_pcb$/i.test(file.name)) { toast('Use a .kicad_pcb file.'); return Promise.resolve() }
+    if (file.size > 40e6) { toast('That file is over 40 MB. Use the command.'); return Promise.resolve() }
     toast(`Reading ${file.name}…`)
-    filmOwnBoard(file, cut?.aspect ?? '16:9').then(async (b) => {
+    return filmOwnBoard(file, cut?.aspect ?? '16:9').then(async (b) => {
+      ownFilm = { tl: b.still, name: file.name.replace(/\.kicad_pcb$/i, '') }
+      ownFile = file
       names.set(b.id, { name: b.name, file: file.name, own: true })
       const own = $('[data-pick="board"] [data-own]')
       if (own && !$(`[data-pick="board"] [data-v="${CSS.escape(b.id)}"]`)) {
@@ -295,16 +327,64 @@ export function setupHome() {
       pick('board', b.id)
       const hero = film?.querySelector<HTMLElement>('.shot--hero')?.inert === false
       const turned = hero && cut ? await cut.own(file.name.replace(/\.kicad_pcb$/i, ''), b.still, b.nets) : false
-      if (!turned) $('#make')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' })
-      toast(`Loaded ${b.name}: ${b.footprints.toLocaleString('en-US')} parts, ${b.nets.facts.nets.toLocaleString('en-US')} nets, ${(b.nets.facts.copperMm / 1000).toFixed(2)} m of copper.`)
+      const facts = `${b.footprints.toLocaleString('en-US')} parts, ${b.nets.facts.nets.toLocaleString('en-US')} nets, ${(b.nets.facts.copperMm / 1000).toFixed(2)} m of copper.`
+      if (turned) {
+        retitle(b.name.length > 30 ? 'Your board' : b.name)
+        if (lede) lede.textContent = `${facts} Read in your browser, not uploaded.`
+        for (const l of $$('.shot .try [data-roll]')) rollTo(l, 'Play your film')
+        toast(`Loaded ${b.name}${from}.`)
+      } else {
+        $('#make')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' })
+        toast(`Loaded ${b.name}${from}: ${facts}`)
+      }
     }, (err: unknown) => { toast(`Could not read that board: ${err instanceof Error ? err.message : String(err)}`) })
   }
-  input?.addEventListener('change', () => { takeFile(input.files?.[0]); input.value = '' })
+  input?.addEventListener('change', () => { void takeFile(input.files?.[0]); input.value = '' })
+
+  const repoForm = document.querySelector<HTMLFormElement>('[data-repo]')
+  const repoIn = repoForm?.querySelector<HTMLInputElement>('input')
+  const repoLabel = repoForm?.querySelector<HTMLElement>('[data-roll]')
+  let reading = false
+  const takeRepo = (text: string) => {
+    if (!text.trim() || reading) return
+    reading = true
+    repoForm?.toggleAttribute('data-busy', true)
+    if (repoLabel) rollTo(repoLabel, 'Reading')
+    toast('Reading the board from GitHub…')
+    boardFromRepo(text).then((b) => {
+      history.replaceState(null, '', `?board=${encodeURIComponent(repoParam(b)).replace(/%2F/g, '/')}`)
+      return takeFile(b.file, ` from ${b.repo}`)
+    }).catch((err: unknown) => { toast(err instanceof Error ? err.message : String(err)) }).finally(() => {
+      reading = false
+      repoForm?.toggleAttribute('data-busy', false)
+      if (repoLabel) rollTo(repoLabel, 'Film it')
+    })
+  }
+  repoForm?.addEventListener('submit', (e) => { e.preventDefault(); takeRepo(repoIn?.value ?? '') })
+  const linked = new URLSearchParams(location.search).get('board')
+  if (linked) { if (repoIn) repoIn.value = `github.com/${linked.split('/').slice(0, 2).join('/')}`; takeRepo(linked) }
+
+  $$('[data-screen-open]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      if (!screening) return
+      e.preventDefault()
+      const d = a.dataset
+      if (d.poster) screening.open({ src: a.getAttribute('href') ?? '', poster: d.poster, name: d.name ?? '', credit: d.credit ?? '' })
+      else screening.open(ownFilm)
+    })
+  })
+  if (!reduced) $$('.wall__film').forEach((a) => {
+    const v = a.querySelector('video')
+    if (!v) return
+    a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') void v.play().catch(() => undefined) })
+    a.addEventListener('pointerleave', () => { v.pause(); v.load() })
+  })
+  if (matchMedia('(max-width: 760px)').matches) pick('aspect', '9:16')
   let depth = 0
   const files = (e: DragEvent) => e.dataTransfer?.types.includes('Files') === true
   addEventListener('dragenter', (e) => { if (!files(e)) return; e.preventDefault(); depth++; html.classList.add('dragging') })
   addEventListener('dragover', (e) => { if (files(e)) e.preventDefault() })
   addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) html.classList.remove('dragging') })
-  addEventListener('drop', (e) => { if (!files(e)) return; e.preventDefault(); depth = 0; html.classList.remove('dragging'); takeFile(e.dataTransfer?.files[0]) })
+  addEventListener('drop', (e) => { if (!files(e)) return; e.preventDefault(); depth = 0; html.classList.remove('dragging'); screening?.close(); void takeFile(e.dataTransfer?.files[0]) })
 
 }

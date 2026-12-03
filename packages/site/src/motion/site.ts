@@ -92,7 +92,7 @@ export function boot() {
     const html = document.documentElement
     html.classList.toggle('scrolled', s.y > 24)
     // the header turns dark only over stock that spans the page under its midline
-    html.classList.toggle('hd-pos', pos.some((el) => { const r = el.getBoundingClientRect(); return r.top <= 34 && r.bottom >= 34 && r.width >= innerWidth * 0.9 }))
+    html.classList.toggle('hd-pos', pos.some((el) => { if ('light' in el.dataset) return false; const r = el.getBoundingClientRect(); return r.top <= 34 && r.bottom >= 34 && r.width >= innerWidth * 0.9 }))
   })
   decodeMark()
   if (!prefersReducedMotion()) plotHeadings()

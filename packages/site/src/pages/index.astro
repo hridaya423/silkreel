@@ -28,6 +28,11 @@ const looks = [
 ] as const
 const rail = [{ id: '16:9', w: 140, h: 79 }, { id: '1:1', w: 88, h: 88 }, { id: '4:5', w: 88, h: 110 }, { id: '9:16', w: 80, h: 142 }]
 const glasgow = boards.find((b) => b.id === 'glasgow')
+// the wall plays three more boards' approved trace films, each with its score (scripts/score-films.mts)
+const wall = ['StickHub', 'kit-dev-coldfire-xilinx_5213', 'icebreaker'].map((id) => {
+  const b = boards.find((x) => x.id === id)
+  return { id, name: b?.name ?? id, credit: `${b?.name ?? id}, ${b?.maker ?? ''}`, parts: b?.footprints ?? 0 }
+})
 // the aspect picker draws every output frame on one scale: 1920 px is 96 px
 const frame = (id: keyof typeof ASPECT_SIZE) => {
   const { width, height } = ASPECT_SIZE[id]
@@ -41,6 +46,25 @@ const frame = (id: keyof typeof ASPECT_SIZE) => {
       <p class="drop__note">Nothing leaves this tab.</p>
     </div>
     <div class="toast" data-toast role="status" aria-live="polite"></div>
+    <dialog class="screen pos" data-screen data-lenis-prevent aria-label="The Glasgow film">
+      <div class="screen__frame"><video data-screen-film playsinline preload="none"></video><canvas data-screen-canvas role="img" aria-label="The film of your board"></canvas></div>
+      <div class="screen__end">
+        <p class="screen__credit" data-screen-credit>{`${glasgow?.name}, ${glasgow?.maker}`}</p>
+        <div class="screen__acts">
+          <button type="button" class="btn btn--solid screen__try" data-try data-screen-close>Try your board</button>
+          <button type="button" class="btn btn--solid screen__send" data-screen-share><span data-roll>Send to my laptop</span></button>
+          <button type="button" class="btn btn--solid screen__save" data-screen-save hidden><span data-roll>Save MP4</span></button>
+          <a class="btn screen__more" href="/studio/">Looks and sizes</a>
+          <button type="button" class="btn" data-screen-replay>Play again</button>
+        </div>
+      </div>
+      <div class="screen__bar">
+        <button type="button" class="monitor__play" data-screen-play aria-label="Pause" autofocus><svg viewBox="0 0 20 20" aria-hidden="true"><path class="monitor__i-play" d="M5 3.5v13l11-6.5z" /><path class="monitor__i-pause" d="M5 3.5h3.4v13H5zM11.6 3.5H15v13h-3.4z" /></svg></button>
+        <input class="monitor__seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in the film" data-screen-seek />
+        <button type="button" class="screen__k" data-screen-sound aria-pressed="true"><span data-roll>Sound on</span></button>
+        <button type="button" class="screen__k" data-screen-close>Close</button>
+      </div>
+    </dialog>
   </Fragment>
 
   <div class="journey" data-journey>
@@ -56,15 +80,18 @@ const frame = (id: keyof typeof ASPECT_SIZE) => {
 
       <div class="shot shot--hero" data-shot>
         <h1 class="shot__title shot__title--hero"><Lettering text={"Turn your KiCad board\ninto a launch film."} weight={0.08} /></h1>
-        <p class="shot__lede shot__lede--hero">Your copper, parts and silkscreen. No animation skills needed.</p>
+        <p class="shot__lede shot__lede--hero" data-lede>Your copper, parts and silkscreen. No animation skills needed.</p>
         <div class="shot__acts">
-          <button type="button" class="btn btn--solid try" data-try>Try your board</button>
-          <button type="button" class="setup" data-copy={site.setup}>
-            <span class="setup__p" aria-hidden="true">$</span><code class="setup__c">git clone {site.repo.replace('https://', '')}</code><span class="setup__k" data-copy-label data-roll>Copy</span>
-          </button>
+          <button type="button" class="btn btn--solid try" data-try><span data-roll>Try your board</span></button>
+          <a class="btn btn--solid try try--watch" href="/films/trace/glasgow-9x16.mp4" data-screen-open data-astro-prefetch="false"><span data-roll>Watch the film</span></a>
+          <form class="repo" data-repo>
+            <label class="repo__or" for="repo">or</label>
+            <input class="repo__in" id="repo" name="repo" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github.com/you/board" aria-label="A GitHub link to your board" />
+            <button type="submit" class="repo__go"><span data-roll>Film it</span></button>
+          </form>
         </div>
         <p class="tag tag--src" data-src-label><span data-src-name>glasgow.kicad_pcb</span></p>
-        <p class="tag tag--out" data-out-label><span class="tag__play" aria-hidden="true"></span><span data-out-name>glasgow.mp4</span></p>
+        <a class="tag tag--out" href="/films/trace/glasgow-16x9.mp4" data-out-label data-screen-open data-astro-prefetch="false"><span class="tag__play" aria-hidden="true"></span><span class="sr-only">Play </span><span data-out-name>glasgow.mp4</span><span class="tag__len">0:12</span></a>
         <p class="net" data-net aria-hidden="true"><span class="net__chip"><span class="net__name lt" data-net-name></span><span class="net__meta" data-net-meta></span></span></p>
       </div>
 
@@ -108,6 +135,21 @@ const frame = (id: keyof typeof ASPECT_SIZE) => {
         <button type="button" class={`look look--${l.id}`} data-look-pick={l.id} aria-pressed={l.id === 'trace' ? 'true' : 'false'}><span class="look__k">{l.name}</span><span class="look__t">{l.text}</span></button>
       ))}
     </div>
+  </section>
+
+  <section class="wall" id="boards" aria-labelledby="wall-title">
+    <h2 id="wall-title" class="wall__title"><Lettering text="Any board." weight={0.08} /></h2>
+    <ul class="wall__row">
+      {wall.map((w) => (
+        <li class="wall__item">
+          <a class="wall__film" href={`/films/trace/${w.id}-16x9.mp4`} data-screen-open data-astro-prefetch="false" data-poster={`/films/trace/${w.id}-16x9-poster.webp`} data-name={w.name} data-credit={w.credit}>
+            <video muted loop playsinline preload="none" poster={`/films/trace/${w.id}-16x9-poster.webp`} src={`/films/trace/${w.id}-16x9.mp4`} tabindex="-1" aria-hidden="true"></video>
+            <span class="wall__tag"><span class="tag__play" aria-hidden="true"></span><span class="sr-only">Play the film of </span>{w.name}<span class="tag__len">0:12</span></span>
+          </a>
+          <p class="wall__credit">{w.credit}, {n(w.parts)} parts</p>
+        </li>
+      ))}
+    </ul>
   </section>
 
   <section class="make" id="make" aria-labelledby="make-title">
@@ -188,6 +230,17 @@ const frame = (id: keyof typeof ASPECT_SIZE) => {
   </section>
   <input class="sr-only" type="file" accept=".kicad_pcb" tabindex="-1" aria-hidden="true" data-file />
 
+
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title" class="notes__title"><Lettering text="Nothing added." weight={0.08} /></h2>
+    <ol class="notes__list">
+      <li><b>The picture is your board file.</b><span>Its copper, mask, silkscreen and parts. No image model draws any of it.</span></li>
+      <li><b>The sound is recorded.</b><span>CC0 recordings of switches, relays and paper, and CC0 music, placed on the film’s own events.</span></li>
+      <li><b>The same file gives the same film.</b><span>Run the command again with the same flags and the film comes out the same.</span></li>
+      <li><b>Your board stays with you.</b><span>This page reads it in your browser. The command renders on your machine.</span></li>
+      <li><b>Apache 2.0.</b><span><a class="prose-link" href={site.repo}>Read the source</a></span></li>
+    </ol>
+  </section>
 
   <section class="release" aria-labelledby="release-title">
     <h2 id="release-title"><Lettering text="Your board. Ready to show." weight={0.08} /></h2>

@@ -246,6 +246,7 @@ export function setupStage(root: HTMLElement, reduced: boolean): Stage | undefin
       framesPin.style.transform = `translateY(${-Math.max(0, frames.getBoundingClientRect().top)}px)`
       framesPin.style.pointerEvents = arrive < 1 ? 'none' : ''
       framesPin.style.visibility = arrive > 0 ? '' : 'hidden'
+      framesPin.toggleAttribute('data-light', arrive < 0.175)
     }
     if (!reduced) for (const el of [frameCopy, frameCaption, strip]) if (el) el.style.opacity = String(reading)
     if (!reduced && reading > 0.05 && frameTitle) plotLettering(frameTitle)
